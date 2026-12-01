@@ -1,5 +1,7 @@
 package com.csakitheone
 
+import com.csakitheone.days.day01
+
 fun main() {
-    println("Advent of Code 2026")
+    day01.run()
 }
