@@ -1,7 +1,7 @@
 package com.csakitheone
 
-import com.csakitheone.days.day02
+import com.csakitheone.days.day03
 
 fun main() {
-    day02.run()
+    day03.run()
 }
