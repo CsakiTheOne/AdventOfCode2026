@@ -13,11 +13,11 @@ class Puzzle(
         println("Running day $day")
         val result1 = part1(this)
         if (result1 > 0) {
-            println("Day $day part 1:\n$result1")
+            println("Day $day part 1:\n$result1\n\n")
         }
         val result2 = part2(this)
         if (result2 > 0) {
-            println("Day $day part 2:\n$result2")
+            println("Day $day part 2:\n$result2\n\n")
         }
     }
 }
