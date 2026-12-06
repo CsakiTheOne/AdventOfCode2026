@@ -38,7 +38,6 @@ val day03 = Puzzle(
                         )
                     )
                 ) {
-                    println("Square found! i=$treeIndex x=$treeX y=$treeY s=$squareSize")
                     squares++
                 }
             }
@@ -70,7 +69,6 @@ val day03 = Puzzle(
                         i + squareSize * (mapSize.first + 1) - rotation // BOTTOM RIGHT
                     )
                     if (!checkedPositions.contains(positions.sorted()) && isAllTrees(mapFlat, positions)) {
-                        println("\t\tSquare found! i=$i s=$squareSize r=$rotation")
                         squares++
                     }
                     checkedPositions += positions
