@@ -2,8 +2,7 @@ package com.csakitheone.days
 
 import com.csakitheone.utils.Puzzle
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.sin
+import kotlin.math.max
 
 val day06 = Puzzle(
     6,
@@ -65,6 +64,17 @@ val day06 = Puzzle(
         removeOutlineResult.second
     },
     {
+        data class Coords(
+            val x: Int,
+            val y: Int,
+        ) {
+            fun distanceTo(other: Coords) = abs(x - other.x) + abs(y - other.y)
+            operator fun plus(other: Coords) = Coords(x + other.x, y + other.y)
+            operator fun minus(other: Coords) = Coords(x - other.x, y - other.y)
+            override fun equals(other: Any?) = other is Coords && other.x == this.x && other.y == this.y
+            override fun toString() = "$x,$y"
+        }
+
         val instructions = getInput().lines()
 
         val lights = mutableMapOf<Int, Set<Int>>()
@@ -79,67 +89,98 @@ val day06 = Puzzle(
             }
         }
 
-        fun Int.connections() = lights[this] ?: emptySet()
+        // Untangle lights from outside towards the middle
+        fun untangle(): MutableMap<Int, Coords> {
+            val untangledLights = mutableMapOf<Int, Coords>()
 
-        data class Coords(
-            val x: Int,
-            val y: Int,
-        ) {
-            fun distanceTo(other: Coords) = abs(x - other.x) + abs(y - other.y)
-            operator fun plus(other: Coords) = Coords(x + other.x, y + other.y)
-            operator fun minus(other: Coords) = Coords(x - other.x, y - other.y)
-            override fun equals(other: Any?) = other is Coords && other.x == this.x && other.y == this.y
-            override fun toString() = "$x,$y"
-        }
+            val randomCorner = lights.entries.filter { it.value.size == 2 }.random().key
+            untangledLights[randomCorner] = Coords(0, 0)
+            untangledLights[lights[randomCorner]!!.first()] = Coords(1, 0)
+            untangledLights[lights[randomCorner]!!.last()] = Coords(0, 1)
+            var currentLights = lights[randomCorner] ?: emptySet()
+            var limit = 0
 
-        val grid = mutableListOf<MutableList<Int>>()
+            while (untangledLights.size < lights.size && limit < 80) {
+                val nextLights = mutableSetOf<Int>()
+                currentLights.forEach { a ->
+                    val ac = untangledLights[a]!!
+                    currentLights.forEach { b ->
+                        val bc = untangledLights[b]!!
+                        val commonConnections = lights[a]!!.filter { lights[b]!!.contains(it) }.toSet()
+                        if (commonConnections.size == 2) {
+                            val foundLight = commonConnections.first { untangledLights.keys.contains(it) }
+                            val tangledLight = buildSet {
+                                addAll(commonConnections)
+                                removeAll(untangledLights.keys)
+                                remove(foundLight)
+                            }.firstOrNull()
 
-        fun renderGrid() {
-            (30..59).reversed().forEach { y ->
-                (29..56).forEach { x ->
-                    print("${grid.getOrNull(x)?.getOrNull(y) ?: '.'} ")
+                            if (tangledLight != null) {
+                                untangledLights[tangledLight] = Coords(max(ac.x, bc.x), max(ac.y, bc.y))
+                                nextLights.add(tangledLight)
+                            }
+
+                            val leftoverA = buildSet {
+                                addAll(lights[a]!!)
+                                removeAll(commonConnections)
+                                removeAll(untangledLights.keys)
+                            }.firstOrNull()
+                            if (leftoverA != null) {
+                                untangledLights[leftoverA] =
+                                    if (ac.x > bc.x) Coords(ac.x + 1, ac.y) else Coords(ac.x, ac.y + 1)
+                                nextLights.add(leftoverA)
+                            }
+                            val leftoverB = buildSet {
+                                addAll(lights[b]!!)
+                                removeAll(commonConnections)
+                                removeAll(untangledLights.keys)
+                            }.firstOrNull()
+                            if (leftoverB != null) {
+                                untangledLights[leftoverB] =
+                                    if (bc.x > ac.x) Coords(bc.x + 1, bc.y) else Coords(bc.x, bc.y + 1)
+                                nextLights.add(leftoverB)
+                            }
+                        }
+                    }
                 }
-                println()
+
+                currentLights = buildSet {
+                    clear()
+                    addAll(nextLights)
+                }
+                limit++
             }
+
+            return untangledLights
         }
 
-        fun set(coords: Coords, id: Int) {
-            while (coords.x >= grid.size) grid.add(mutableListOf())
-            while (coords.y >= grid[coords.x].size) grid[coords.x].add(0)
-            grid[coords.x][coords.y] = id
-        }
+        val grid = untangle()
+        val w = grid.maxOf { it.value.x } + 1
+        val h = grid.maxOf { it.value.y } + 1
+        println("Grid size: $w,$h")
 
-        val triCoords = mapOf(
+        val guideCoords = mapOf(
             1 to Coords(47, 30),
             2 to Coords(29, 59),
             3 to Coords(56, 35),
         )
 
-        triCoords.forEach { (i, coords) -> set(coords, i) }
-        renderGrid()
+        println(grid.filter { guideCoords.containsKey(it.key) })
 
-        val target = 2026
-        val distances = mutableMapOf<Int, Int>() // id, steps
-        var steps = 0
-        val visitedLights = mutableSetOf<Int>()
-        val currentStepLights = mutableSetOf(target)
+        val guideDistance12 = guideCoords[1]!!.distanceTo(guideCoords[2]!!)
+        val guideDistance13 = guideCoords[1]!!.distanceTo(guideCoords[3]!!)
+        val guideDistance23 = guideCoords[2]!!.distanceTo(guideCoords[3]!!)
+        val gridDistance12 = grid[1]!!.distanceTo(grid[2]!!)
+        val gridDistance13 = grid[1]!!.distanceTo(grid[3]!!)
+        val gridDistance23 = grid[2]!!.distanceTo(grid[3]!!)
 
-        while (distances.size < triCoords.size && steps < 200) {
-            steps++
-            val newConnections = currentStepLights.flatMap { it.connections() }.toSet() - visitedLights
-            visitedLights.addAll(currentStepLights)
-            currentStepLights.clear()
-            currentStepLights.addAll(newConnections)
-            println("Step $steps: $newConnections")
-            if (triCoords.keys.any { newConnections.contains(it) }) {
-                println("Found triangulator(s)!")
-                triCoords.forEach { (key, coords) ->
-                    if (newConnections.contains(key)) distances[key] = steps
-                }
-            }
-        }
+        println("GUIDE:\n1-2: $guideDistance12\n1-3: $guideDistance13\n2-3: $guideDistance23\nGRID:\n1-2: $gridDistance12\n1-3: $gridDistance13\n2-3: $gridDistance23")
+        // Result: Distances match, no scaling needed
 
-        println("Distances: $distances")
+        val offset1 = guideCoords[1]!! - grid[1]!!
+        val offset2 = guideCoords[2]!! - grid[2]!!
+
+        println("Offset1: $offset1 Offset2: $offset2")
 
         0
     }
