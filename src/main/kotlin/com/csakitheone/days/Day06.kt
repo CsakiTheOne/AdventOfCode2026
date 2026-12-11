@@ -167,21 +167,34 @@ val day06 = Puzzle(
 
         println(grid.filter { guideCoords.containsKey(it.key) })
 
-        val guideDistance12 = guideCoords[1]!!.distanceTo(guideCoords[2]!!)
-        val guideDistance13 = guideCoords[1]!!.distanceTo(guideCoords[3]!!)
-        val guideDistance23 = guideCoords[2]!!.distanceTo(guideCoords[3]!!)
-        val gridDistance12 = grid[1]!!.distanceTo(grid[2]!!)
-        val gridDistance13 = grid[1]!!.distanceTo(grid[3]!!)
-        val gridDistance23 = grid[2]!!.distanceTo(grid[3]!!)
+        val guideDistance12 = guideCoords[1]!! - guideCoords[2]!!
+        val guideDistance13 = guideCoords[1]!! - guideCoords[3]!!
+        val guideDistance23 = guideCoords[2]!! - guideCoords[3]!!
+        val gridDistance12 = grid[1]!! - grid[2]!!
+        val gridDistance13 = grid[1]!! - grid[3]!!
+        val gridDistance23 = grid[2]!! - grid[3]!!
 
         println("GUIDE:\n1-2: $guideDistance12\n1-3: $guideDistance13\n2-3: $guideDistance23\nGRID:\n1-2: $gridDistance12\n1-3: $gridDistance13\n2-3: $gridDistance23")
-        // Result: Distances match, no scaling needed
+        if (guideDistance12 != gridDistance12) {
+            println("ERROR: Distances don't match, scaling needed")
+            run(runPart1 = false)
+            return@Puzzle 0
+        }
 
         val offset1 = guideCoords[1]!! - grid[1]!!
         val offset2 = guideCoords[2]!! - grid[2]!!
 
         println("Offset1: $offset1 Offset2: $offset2")
 
-        0
+        if (offset1 != offset2) {
+            println("ERROR: Offsets don't match, rotation needed")
+            run(runPart1 = false)
+            return@Puzzle 0
+        }
+
+        val finalAnswer = grid[2026]!! + offset1
+        println("Coords of 2026: $finalAnswer")
+
+        finalAnswer.toString().replace(",", "000").toInt()
     }
 )
